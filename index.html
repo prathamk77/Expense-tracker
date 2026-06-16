@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">
+    <span class="logo-icon">◈</span>
+    <span class="logo-text">Ledger</span>
+  </div>
+  <nav>
+    <a href="#" class="nav-item active" data-view="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </a>
+    <a href="#" class="nav-item" data-view="expenses">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+      Expenses
+    </a>
+    <a href="#" class="nav-item" data-view="analytics">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 4-4"/></svg>
+      Analytics
+    </a>
+    <a href="#" class="nav-item" data-view="budgets">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      Budgets
+    </a>
+  </nav>
+  <div class="sidebar-month">
+    <label>Viewing</label>
+    <input type="month" id="globalMonth">
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- DASHBOARD VIEW -->
+  <div id="view-dashboard" class="view active">
+    <header class="view-header">
+      <div>
+        <h1>Dashboard</h1>
+        <p class="subtitle" id="dash-subtitle">Loading...</p>
+      </div>
+      <button class="btn-primary" id="openAddModal">+ Add Expense</button>
+    </header>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total Spent</span>
+        <span class="stat-value" id="stat-total">—</span>
+        <span class="stat-sub" id="stat-count">— transactions</span>
+      </div>
+      <div class="stat-card accent-green">
+        <span class="stat-label">Largest Category</span>
+        <span class="stat-value" id="stat-top-cat">—</span>
+        <span class="stat-sub" id="stat-top-amount">—</span>
+      </div>
+      <div class="stat-card accent-amber">
+        <span class="stat-label">Daily Average</span>
+        <span class="stat-value" id="stat-daily">—</span>
+        <span class="stat-sub">per day this month</span>
+      </div>
+      <div class="stat-card accent-red">
+        <span class="stat-label">Budget Status</span>
+        <span class="stat-value" id="stat-budget-status">—</span>
+        <span class="stat-sub" id="stat-budget-sub">of budgets</span>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="card chart-card">
+        <h3>Spending by Category</h3>
+        <div class="chart-wrap" style="height:260px">
+          <canvas id="donutChart" role="img" aria-label="Donut chart of spending by category"></canvas>
+        </div>
+        <div id="donutLegend" class="chart-legend"></div>
+      </div>
+      <div class="card chart-card">
+        <h3>Monthly Trend</h3>
+        <div class="chart-wrap" style="height:260px">
+          <canvas id="trendChart" role="img" aria-label="Line chart of monthly spending trend"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Recent Expenses</h3>
+        <a href="#" class="link-sm" data-view="expenses">View all →</a>
+      </div>
+      <div id="recent-list" class="expense-list"></div>
+    </div>
+  </div>
+
+  <!-- EXPENSES VIEW -->
+  <div id="view-expenses" class="view">
+    <header class="view-header">
+      <div>
+        <h1>Expenses</h1>
+        <p class="subtitle" id="exp-subtitle">All transactions</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn-outline" id="exportBtn">↓ Export CSV</button>
+        <button class="btn-primary" id="openAddModal2">+ Add Expense</button>
+      </div>
+    </header>
+
+    <div class="filters-bar">
+      <select id="filterCategory" class="filter-select">
+        <option value="">All categories</option>
+      </select>
+      <input type="text" id="filterSearch" placeholder="Search expenses..." class="filter-input">
+    </div>
+
+    <div class="card">
+      <div id="expenses-list" class="expense-list"></div>
+      <p id="no-expenses" class="empty-state" style="display:none">No expenses found for this period.</p>
+    </div>
+  </div>
+
+  <!-- ANALYTICS VIEW -->
+  <div id="view-analytics" class="view">
+    <header class="view-header">
+      <h1>Analytics</h1>
+    </header>
+    <div class="charts-row">
+      <div class="card chart-card full-width">
+        <h3>Monthly Spending History</h3>
+        <div class="chart-wrap" style="height:300px">
+          <canvas id="barChart" role="img" aria-label="Bar chart of monthly spending history"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="charts-row">
+      <div class="card chart-card">
+        <h3>Category Breakdown</h3>
+        <div id="cat-breakdown" class="breakdown-list"></div>
+      </div>
+      <div class="card chart-card">
+        <h3>Top Expenses</h3>
+        <div id="top-expenses" class="breakdown-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUDGETS VIEW -->
+  <div id="view-budgets" class="view">
+    <header class="view-header">
+      <h1>Budgets</h1>
+      <p class="subtitle">Set monthly spending limits per category</p>
+    </header>
+    <div id="budget-grid" class="budget-grid"></div>
+    <div class="card budget-form-card">
+      <h3>Set Budget Limit</h3>
+      <div class="budget-form">
+        <select id="budgetCategory" class="filter-select"></select>
+        <input type="number" id="budgetAmount" placeholder="Limit (₹)" class="filter-input" min="0">
+        <button class="btn-primary" id="saveBudget">Save</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ADD/EDIT MODAL -->
+<div id="modal" class="modal-overlay" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Add Expense</h2>
+      <button class="modal-close" id="closeModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Title *</label>
+          <input type="text" id="fTitle" placeholder="e.g. Grocery run">
+        </div>
+        <div class="form-group">
+          <label>Amount (₹) *</label>
+          <input type="number" id="fAmount" placeholder="0.00" min="0" step="0.01">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="fCategory"></select>
+        </div>
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" id="fDate">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Tags <span class="label-hint">(comma separated)</span></label>
+        <input type="text" id="fTags" placeholder="e.g. work, reimbursable">
+      </div>
+      <div class="form-group">
+        <label>Note</label>
+        <textarea id="fNote" placeholder="Optional note..." rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" id="cancelModal">Cancel</button>
+      <button class="btn-primary" id="saveExpense">Save Expense</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
